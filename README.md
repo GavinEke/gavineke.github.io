@@ -21,7 +21,7 @@ Name, title and links live in [src/data/site.ts](src/data/site.ts).
 
 Pushing to `master` runs [.github/workflows/deploy.yml](.github/workflows/deploy.yml). In the repository settings, set Pages > Source to **GitHub Actions**. The custom domain comes from [public/CNAME](public/CNAME).
 
-`node scripts/generate-images.mjs` regenerates the social image and PNG icons from their SVG artwork. To refresh the multi-size ICO from the generated PNG, run this command with Pillow installed.
+`node --experimental-strip-types scripts/generate-images.mjs` regenerates the sharing card and SVG and PNG icons from [the site's artwork](src/lib/artwork.ts). To refresh the multi-size ICO from the generated PNG, run this command with Pillow installed.
 
 ```sh
 python3 -c 'from PIL import Image; Image.open("public/icon-512.png").save("public/favicon.ico", sizes=[(16,16),(24,24),(32,32),(64,64)], bitmap_format="bmp")'

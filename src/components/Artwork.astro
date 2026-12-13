@@ -1,0 +1,118 @@
+---
+import { drawForm, strokeWidth, viewSize } from '../lib/artwork';
+---
+
+<svg class="artwork" aria-hidden="true" viewBox={`0 0 ${viewSize} ${viewSize}`} fill="none" stroke="currentColor" stroke-width={strokeWidth}>
+  <path d={drawForm()} />
+</svg>
+
+<script>
+  import { traceForm, strokeWidth, viewSize } from '../lib/artwork';
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const motion = document.querySelector<HTMLButtonElement>('.motion')!;
+    const label = motion.querySelector('span')!;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const cycleMs = 36_000;
+    const seed = Math.random() * 2 * Math.PI;
+    const view = { x: 0, y: 0, influence: 0, drift: 0 };
+    const target = { x: 0, y: 0, influence: 0 };
+    let playing = !reducedMotion.matches;
+    let phase = 0;
+    let previous = 0;
+    let frame = 0;
+
+    canvas.className = 'artwork';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.querySelector('svg.artwork')!.replaceWith(canvas);
+
+    // Stroke each strand separately to avoid rasterising thousands of
+    // intersecting curves as one complex path.
+    const strokeStrand = () => {
+      ctx.stroke();
+      ctx.beginPath();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, viewSize, viewSize);
+      ctx.beginPath();
+      traceForm(ctx, phase, strokeStrand, view);
+    };
+
+    const refresh = () => {
+      const size = Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio, 2));
+      canvas.width = canvas.height = size;
+      ctx.scale(size / viewSize, size / viewSize);
+      ctx.lineWidth = strokeWidth;
+      ctx.strokeStyle = getComputedStyle(canvas).color;
+      draw();
+    };
+
+    const trackPointer = (event: PointerEvent) => {
+      if (!playing || !event.isPrimary) return;
+      if (event.pointerType === 'touch' && event.target !== canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      target.x = 2 * (event.clientX - rect.left) / rect.width - 1;
+      target.y = 2 * (event.clientY - rect.top) / rect.height - 1;
+      target.influence = 1;
+      if (view.influence < 0.001) {
+        view.x = target.x;
+        view.y = target.y;
+      }
+    };
+
+    const releasePointer = () => {
+      target.influence = 0;
+    };
+
+    const tick = (now: number) => {
+      const dt = previous ? Math.min(now - previous, 64) : 0;
+      previous = now;
+      phase += 2 * Math.PI * dt / cycleMs;
+      // A slow, randomly phased ripple varies successive turns without a jump.
+      view.drift = Math.sin(0.76 * phase) * Math.sin(1.37 * phase + seed);
+      const ease = 1 - Math.exp(-dt / 165);
+      view.x += (target.x - view.x) * ease;
+      view.y += (target.y - view.y) * ease;
+      view.influence += (target.influence - view.influence) * ease;
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const syncPlayback = () => {
+      cancelAnimationFrame(frame);
+      previous = 0;
+      if (playing && !document.hidden) frame = requestAnimationFrame(tick);
+      else releasePointer();
+      motion.dataset.playing = String(playing);
+      label.textContent = playing ? 'Pause motion' : 'Play motion';
+    };
+
+    motion.addEventListener('click', () => {
+      playing = !playing;
+      syncPlayback();
+    });
+    reducedMotion.addEventListener('change', () => {
+      playing = !reducedMotion.matches;
+      syncPlayback();
+    });
+    document.addEventListener('visibilitychange', syncPlayback);
+    window.addEventListener('pointermove', trackPointer);
+    canvas.addEventListener('pointerdown', trackPointer);
+    window.addEventListener('pointerup', (event) => {
+      if (event.pointerType === 'touch') releasePointer();
+    });
+    document.addEventListener('pointerleave', releasePointer);
+    window.addEventListener('pointercancel', releasePointer);
+    window.addEventListener('blur', releasePointer);
+    window.addEventListener('resize', releasePointer);
+    new ResizeObserver(refresh).observe(canvas);
+    new MutationObserver(refresh).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+
+    refresh();
+    syncPlayback();
+    motion.hidden = false;
+  }
+</script>

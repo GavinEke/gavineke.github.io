@@ -3,22 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Page not found" description="The page you are looking for does not exist." noindex>
-  <main>
-    <div class="term">
-      <div class="bar" aria-hidden="true">
-        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        <span class="bar-title">gavin@emdashcyber:~</span>
-      </div>
-      <div class="content">
-        <p class="prompt" aria-hidden="true">$ cat /missing</p>
-        <h1>404</h1>
-        <p class="role">Page not found<span class="cursor" aria-hidden="true"></span></p>
-        <nav aria-label="Links">
-          <ul class="links">
-            <li><a class="link" href="/">Back to home</a></li>
-          </ul>
-        </nav>
-      </div>
-    </div>
-  </main>
+  <h1>404<span aria-hidden="true">.</span></h1>
+  <p class="role">Page not found</p>
+  <a class="home" href="/"><span aria-hidden="true">←</span> Back to home</a>
 </Base>

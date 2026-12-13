@@ -1,6 +1,9 @@
 ---
 import '@fontsource-variable/inter';
 import '../styles/global.css';
+import { monogram } from '../lib/artwork';
+import Artwork from '../components/Artwork.astro';
+import Arrow from '../components/Arrow.astro';
 import { site } from '../data/site';
 
 interface Props {
@@ -10,8 +13,6 @@ interface Props {
 }
 
 const { title, description = site.description, noindex = false } = Astro.props;
-// aurora | blue | neon | shield | ember. In dev, ?palette=name previews without editing.
-const palette = 'aurora';
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name} | ${site.title}`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 const ogImage = new URL('/og-image.png', site.url).href;
@@ -33,7 +34,7 @@ const metaCsp = [
 ---
 
 <!doctype html>
-<html lang="en" data-palette={palette}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,8 +43,9 @@ const metaCsp = [
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="author" content={site.name} />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#070a12" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafaf8" />
+    <script is:inline src="/theme.js"></script>
     <meta name="robots" content={noindex ? 'noindex' : 'max-image-preview:large'} />
     {!noindex && <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.ico" sizes="16x16 24x24 32x32 64x64" />
@@ -68,10 +70,45 @@ const metaCsp = [
     <meta name="twitter:site" content="@gavineke" />
     <meta name="twitter:creator" content="@gavineke" />
 
-    {import.meta.env.DEV && <script is:inline>{`const p = new URLSearchParams(location.search).get('palette'); if (p) document.documentElement.dataset.palette = p;`}</script>}
     <slot name="head" />
   </head>
   <body>
-    <slot />
+    <header>
+      <a class="mark" href="/" aria-label={`${site.name} home`}>
+        <svg viewBox="0 0 58 32" fill="currentColor" aria-hidden="true">
+          <path d={monogram} />
+        </svg>
+      </a>
+      <div class="actions">
+        <a class="projects" href={site.projectsUrl} rel="me noopener">
+          Projects <Arrow />
+        </a>
+        <button class="theme" type="button" hidden aria-label="Dark mode">
+          <svg class="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
+          </svg>
+          <svg class="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5m0-15.6-1.5 1.5M5.7 18.3l-1.5 1.5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <slot />
+      </div>
+      <Artwork />
+    </main>
+    <footer>
+      <small>© {new Date().getFullYear()} {site.name}</small>
+      <button class="motion" type="button" hidden>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+          <path class="pause" d="M5 3h3.25v14H5Zm6.75 0H15v14h-3.25Z" />
+          <path class="play" d="M5 2.5 17 10 5 17.5Z" />
+        </svg>
+        <span>Pause motion</span>
+      </button>
+    </footer>
   </body>
 </html>
